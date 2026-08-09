@@ -390,15 +390,12 @@ var skipResources = map[string]bool{
 	"hosts_bulk_actions":     true, // Action endpoint, not entity
 	"instance_hosts":         true, // Internal
 	"interfaces":             true, // Nested under hosts, managed via host's interfaces_attributes
-	"locations":              true, // Taxonomy, managed at provider level via addTaxonomy()
 	"mail_notifications":     true, // Read-only
-	"organizations":          true, // Taxonomy, managed at provider level via addTaxonomy()
 	"personal_access_tokens": true, // Security-sensitive
 	"registration":           true, // Action endpoint
 	"registration_commands":  true, // Action endpoint
 	"registration_tokens":    true, // Security-sensitive
 	"report_templates":       true, // Read-only
-	"roles":                  true, // Read-only RBAC
 	"smart_proxy_hosts":      true, // Read-only association
 	"ssh_keys":               true, // Security-sensitive
 	"table_preferences":      true, // UI preferences
@@ -410,6 +407,30 @@ var skipResources = map[string]bool{
 	// TODO(bridget): realms — old provider did NOT manage realms. If needed, remove from skip list.
 	// TODO(bridget): compute_attributes — read-only compute profile attributes. Excluded as read-only.
 }
+
+// "organizations", "locations", and "roles" used to be in the map above,
+// excluded as "Taxonomy, managed at provider level via addTaxonomy()" and
+// "Read-only RBAC" respectively. Both rationales turned out not to hold:
+//
+//   - apidoc/v2.json declares full create/update/destroy for all three,
+//     the same standard shape already generated correctly for
+//     foreman_user, foreman_hostgroup, etc.
+//   - Live-verified directly against a Foreman 3.7 server (not just static
+//     apidoc reading): POST/PUT/DELETE on /api/roles round-tripped
+//     correctly (create 201, update 200, delete 200, subsequent GET 404).
+//   - addTaxonomy() managing organization_id/location_id as *provider-level
+//     request-scoping fields* on every OTHER resource is an orthogonal
+//     concern from being able to manage organizations/locations themselves
+//     as objects (create/rename/nest/cross-reference them). Unblocking
+//     these adds the latter; it does not change or replace the former.
+//
+// See docs/foreman-provider-fork-plan.md in the terraform-coop/foreman
+// consumer POC for the full writeup. Known open question carried over from
+// that plan: whether addTaxonomy() injecting organization_id/location_id
+// into the organizations/locations resources' own create/update bodies
+// (since addTaxonomy() runs unconditionally on every Post/Put) is
+// harmless, ignored, or rejected by Foreman — verify live before relying
+// on it, don't assume either way.
 
 // taxonomyFields excludes only the singular organization_id/location_id:
 // the provider-level addTaxonomy() mechanism already injects these into
