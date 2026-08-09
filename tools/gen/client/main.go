@@ -424,13 +424,16 @@ var skipResources = map[string]bool{
 //     as objects (create/rename/nest/cross-reference them). Unblocking
 //     these adds the latter; it does not change or replace the former.
 //
-// See docs/foreman-provider-fork-plan.md in the terraform-coop/foreman
-// consumer POC for the full writeup. Known open question carried over from
-// that plan: whether addTaxonomy() injecting organization_id/location_id
-// into the organizations/locations resources' own create/update bodies
-// (since addTaxonomy() runs unconditionally on every Post/Put) is
-// harmless, ignored, or rejected by Foreman — verify live before relying
-// on it, don't assume either way.
+// Also confirmed live: addTaxonomy() runs unconditionally on every
+// Post/Put, so it injects the provider's own configured
+// organization_id/location_id into organizations'/locations' own
+// create/update bodies too. Foreman accepts this silently rather than
+// rejecting it - a newly created organization picks up an association to
+// the provider's configured location even though nothing in the request
+// asked for that. Harmless to Terraform's own state/idempotency (nothing
+// here reads that association back into a tracked field), but it means an
+// organization's/location's association list isn't fully described by
+// what was actually requested.
 
 // taxonomyFields excludes only the singular organization_id/location_id:
 // the provider-level addTaxonomy() mechanism already injects these into
